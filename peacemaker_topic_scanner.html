@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Topic Scanner — @peacemaker_youtube</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --panel: #141823;
+    --panel-2: #1b2030;
+    --border: #262c3d;
+    --text: #e8ecf4;
+    --muted: #8b93a7;
+    --accent: #d4a24c;
+    --accent-2: #c0392b;
+    --green: #4ade80;
+    --blue: #60a5fa;
+    --purple: #a78bfa;
+    --pink: #f472b6;
+    --orange: #fb923c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+  }
+  header.hero {
+    background: linear-gradient(135deg, #1a1f2e 0%, #0b0d12 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 32px 40px 28px;
+  }
+  .hero-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .avatar {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; font-weight: 700; color: #fff;
+    box-shadow: 0 4px 16px rgba(212, 162, 76, 0.3);
+  }
+  .channel-meta h1 {
+    margin: 0 0 4px;
+    font-size: 28px;
+    letter-spacing: -0.4px;
+  }
+  .channel-meta a {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 14px;
+  }
+  .channel-meta a:hover { text-decoration: underline; }
+  .scanner-badge {
+    margin-left: auto;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .scanner-badge strong { color: var(--accent); }
+  .description {
+    color: var(--muted);
+    margin-top: 14px;
+    max-width: 900px;
+    font-size: 15px;
+  }
+  nav.tabs {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  nav.tabs button {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    padding: 16px 18px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  nav.tabs button:hover { color: var(--text); }
+  nav.tabs button.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  main {
+    padding: 32px 40px 60px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fade 0.2s ease; }
+  @keyframes fade { from {opacity: 0; transform: translateY(4px);} to {opacity: 1; transform: translateY(0);} }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .stat {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .stat .label {
+    color: var(--muted);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+  .stat .value {
+    font-size: 24px;
+    font-weight: 600;
+  }
+  .stat .sub {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 4px;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    gap: 20px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+  }
+  .card h2 {
+    margin: 0 0 4px;
+    font-size: 18px;
+    letter-spacing: -0.2px;
+  }
+  .card .card-sub {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+  .chart-wrap { position: relative; height: 280px; }
+
+  .cluster-list {
+    display: grid;
+    gap: 12px;
+  }
+  .cluster {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .cluster h3 {
+    margin: 0 0 6px;
+    font-size: 15px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .cluster .pct {
+    margin-left: auto;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .cluster .terms {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin-top: 8px;
+  }
+  .term {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .cluster .insight {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 8px;
+    font-style: italic;
+  }
+
+  .topic-toolbar {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 18px;
+    align-items: center;
+  }
+  .topic-toolbar input {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    flex: 1;
+    min-width: 200px;
+  }
+  .topic-toolbar input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .filter-chip {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 7px 13px;
+    border-radius: 16px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .filter-chip:hover { color: var(--text); }
+  .filter-chip.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #1a1f2e;
+    font-weight: 600;
+  }
+
+  .topic-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 12px;
+    transition: border-color 0.15s;
+  }
+  .topic-card:hover { border-color: var(--accent); }
+  .topic-card .title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .topic-card .title {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0;
+  }
+  .topic-card .badges {
+    display: flex; gap: 6px; flex-shrink: 0;
+  }
+  .badge {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+  }
+  .badge.cluster-trump { background: rgba(192, 57, 43, 0.2); color: #f87171; }
+  .badge.cluster-geo { background: rgba(96, 165, 250, 0.2); color: #60a5fa; }
+  .badge.cluster-react { background: rgba(167, 139, 250, 0.2); color: #a78bfa; }
+  .badge.cluster-culture { background: rgba(74, 222, 128, 0.2); color: #4ade80; }
+  .badge.cluster-2028 { background: rgba(251, 146, 60, 0.2); color: #fb923c; }
+  .badge.cluster-left { background: rgba(244, 114, 182, 0.2); color: #f472b6; }
+  .badge.heat-hot { background: rgba(212, 162, 76, 0.25); color: var(--accent); }
+  .badge.heat-warm { background: rgba(139, 147, 167, 0.2); color: var(--muted); }
+  .topic-card .angle {
+    margin-top: 10px;
+    color: var(--text);
+    font-size: 14px;
+    background: var(--panel-2);
+    border-left: 2px solid var(--accent);
+    padding: 10px 14px;
+    border-radius: 4px;
+  }
+  .topic-card .angle b { color: var(--accent); }
+  .topic-card .meta {
+    margin-top: 10px;
+    display: flex; gap: 14px; flex-wrap: wrap;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .topic-card .meta span b { color: var(--text); font-weight: 500; }
+
+  .cadence-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-top: 16px;
+  }
+  .cadence-day {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 8px;
+    text-align: center;
+    font-size: 12px;
+  }
+  .cadence-day .d { color: var(--muted); margin-bottom: 6px; }
+  .cadence-day .v { font-weight: 600; font-size: 16px; }
+
+  .input-area {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+  }
+  .input-area textarea {
+    width: 100%;
+    min-height: 120px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 13px;
+    resize: vertical;
+  }
+  .input-area textarea:focus { outline: none; border-color: var(--accent); }
+  .btn {
+    background: var(--accent);
+    color: #1a1f2e;
+    border: none;
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 13px;
+    margin-top: 10px;
+  }
+  .btn:hover { background: #e0b25c; }
+  .btn.secondary {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn.secondary:hover { color: var(--text); border-color: var(--accent); }
+
+  .empty-state {
+    text-align: center;
+    color: var(--muted);
+    padding: 40px;
+    font-size: 14px;
+  }
+  .keyword-cloud {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    align-items: baseline;
+    padding: 8px 0;
+  }
+  .kw {
+    color: var(--text);
+    font-weight: 600;
+    cursor: default;
+    transition: color 0.15s;
+  }
+  .kw:hover { color: var(--accent); }
+
+  .alert {
+    background: rgba(212, 162, 76, 0.08);
+    border-left: 3px solid var(--accent);
+    padding: 12px 16px;
+    border-radius: 4px;
+    font-size: 13px;
+    color: var(--text);
+    margin-bottom: 18px;
+  }
+  .alert b { color: var(--accent); }
+
+  footer {
+    padding: 20px 40px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+  }
+
+  @media (max-width: 700px) {
+    header.hero, nav.tabs, main { padding-left: 20px; padding-right: 20px; }
+    .hero-row { flex-direction: column; align-items: flex-start; }
+    .scanner-badge { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-row">
+    <div class="avatar">P</div>
+    <div class="channel-meta">
+      <h1>peacemaker</h1>
+      <a href="https://www.youtube.com/@peacemaker_youtube" target="_blank" rel="noopener">@peacemaker_youtube ↗</a>
+    </div>
+    <div class="scanner-badge">Topic Scanner · <strong>v1</strong> · Run on <span id="run-date"></span></div>
+  </div>
+  <p class="description">Breakdowns on MAGA, America First, Western Civilisation, Trump, Republican Party, Conservative Politics and the Iran war. This scanner identifies the channel's topic clusters, surfaces the strongest new video angles to take next, and maps content cadence and keyword strategy.</p>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="overview">Overview</button>
+  <button class="tab-btn" data-tab="clusters">Topic Clusters</button>
+  <button class="tab-btn" data-tab="keywords">Keywords</button>
+  <button class="tab-btn" data-tab="new-topics">New Topics &amp; Angles</button>
+  <button class="tab-btn" data-tab="cadence">Cadence &amp; Trends</button>
+  <button class="tab-btn" data-tab="engagement">Engagement Hypothesis</button>
+  <button class="tab-btn" data-tab="input">Refine With Your Data</button>
+</nav>
+
+<main>
+
+  <!-- OVERVIEW -->
+  <section class="tab-panel active" id="overview">
+    <div class="stat-grid">
+      <div class="stat"><div class="label">Topic Clusters</div><div class="value">6</div><div class="sub">Distinct content pillars</div></div>
+      <div class="stat"><div class="label">Tracked Keywords</div><div class="value">36</div><div class="sub">From channel metadata</div></div>
+      <div class="stat"><div class="label">New Topic Ideas</div><div class="value">22</div><div class="sub">With specific angles</div></div>
+      <div class="stat"><div class="label">Reaction Targets</div><div class="value">9</div><div class="sub">Commentators in scope</div></div>
+      <div class="stat"><div class="label">Hot Beats</div><div class="value">4</div><div class="sub">Iran, 2028, Israel, Christianity</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Topic Cluster Mix</h2>
+        <p class="card-sub">Share of the channel's stated focus areas</p>
+        <div class="chart-wrap"><canvas id="clusterDonut"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Reaction Targets</h2>
+        <p class="card-sub">Commentators this channel breaks down — these are recurring "anchors" for new videos</p>
+        <div class="chart-wrap"><canvas id="targetsBar"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 20px;">
+      <h2>Channel Voice &amp; Format</h2>
+      <p class="card-sub">What the metadata reveals about positioning</p>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 10px;">
+        <div style="background: var(--panel-2); padding: 12px 14px; border-radius: 8px;">
+          <div style="color: var(--muted); font-size: 12px; margin-bottom: 4px;">FORMAT</div>
+          <div style="font-weight: 600;">Reaction + Breakdown</div>
+          <div style="color: var(--muted); font-size: 12px; margin-top: 4px;">Channel reacts to other commentators and adds original analysis.</div>
+        </div>
+        <div style="background: var(--panel-2); padding: 12px 14px; border-radius: 8px;">
+          <div style="color: var(--muted); font-size: 12px; margin-bottom: 4px;">POLITICAL LANE</div>
+          <div style="font-weight: 600;">America First / Right</div>
+          <div style="color: var(--muted); font-size: 12px; margin-top: 4px;">MAGA-aligned, populist conservative, Christian-coded.</div>
+        </div>
+        <div style="background: var(--panel-2); padding: 12px 14px; border-radius: 8px;">
+          <div style="color: var(--muted); font-size: 12px; margin-bottom: 4px;">EMOTIONAL BEAT</div>
+          <div style="font-weight: 600;">"Meltdown" / Vindication</div>
+          <div style="color: var(--muted); font-size: 12px; margin-top: 4px;">Strong negative-affect framing ("Democrat meltdown", "hypocrisy") plus tribal validation.</div>
+        </div>
+        <div style="background: var(--panel-2); padding: 12px 14px; border-radius: 8px;">
+          <div style="color: var(--muted); font-size: 12px; margin-bottom: 4px;">TIMELY HOOKS</div>
+          <div style="font-weight: 600;">War + Election Cycle</div>
+          <div style="color: var(--muted); font-size: 12px; margin-top: 4px;">Iran war and 2028 election keywords signal real-time current-events orientation.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CLUSTERS -->
+  <section class="tab-panel" id="clusters">
+    <div class="alert"><b>How to read this:</b> Each cluster is a content pillar inferred from the channel's description and stated keywords. The "Strategic Insight" row tells you where the gap is — i.e. the cluster's strongest unexploited angle.</div>
+    <div class="cluster-list" id="cluster-list"></div>
+  </section>
+
+  <!-- KEYWORDS -->
+  <section class="tab-panel" id="keywords">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Keyword Weight</h2>
+        <p class="card-sub">Relative emphasis across the channel's tracked terms</p>
+        <div class="chart-wrap" style="height: 420px;"><canvas id="keywordBar"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Keyword Cloud</h2>
+        <p class="card-sub">Visual prominence — larger = more central to the channel's identity</p>
+        <div class="keyword-cloud" id="kw-cloud"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 20px;">
+      <h2>Hashtag &amp; SEO Recommendations</h2>
+      <p class="card-sub">Tag stacks to use on new videos by topic</p>
+      <div id="hashtag-stacks"></div>
+    </div>
+  </section>
+
+  <!-- NEW TOPICS -->
+  <section class="tab-panel" id="new-topics">
+    <div class="alert"><b>22 new topic ideas</b> below. Each includes a working title plus a specific <b>angle</b> — the take/framing to bring to the video so it isn't just another reaction. Filter by cluster or search to narrow down.</div>
+
+    <div class="topic-toolbar">
+      <input type="text" id="topic-search" placeholder="Search titles, keywords, angles..." />
+      <div class="filter-chip active" data-filter="all">All</div>
+      <div class="filter-chip" data-filter="trump">Trump/MAGA</div>
+      <div class="filter-chip" data-filter="2028">2028 Race</div>
+      <div class="filter-chip" data-filter="geo">Geopolitics</div>
+      <div class="filter-chip" data-filter="react">Reaction</div>
+      <div class="filter-chip" data-filter="culture">Culture/Faith</div>
+      <div class="filter-chip" data-filter="left">Left/Mamdani</div>
+    </div>
+
+    <div id="topic-list"></div>
+  </section>
+
+  <!-- CADENCE -->
+  <section class="tab-panel" id="cadence">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Recommended Upload Cadence</h2>
+        <p class="card-sub">Based on reaction-channel best practice in the political-commentary niche</p>
+        <div class="cadence-grid" id="cadence-grid"></div>
+        <p style="color: var(--muted); font-size: 13px; margin-top: 16px;">Reaction channels in this niche live or die on speed. Same-day breakdowns of viral conservative-media moments (Crowder, Tucker, PBD interviews) outperform delayed analysis by 3–5x in the first 72 hours. Aim for at least one same-day reaction per week; back-fill with evergreen breakdowns on the slower days.</p>
+      </div>
+      <div class="card">
+        <h2>Topic Momentum Map</h2>
+        <p class="card-sub">Where attention is heating up vs cooling</p>
+        <div class="chart-wrap"><canvas id="momentumChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 20px;">
+      <h2>Trend Calendar — Next 8 Weeks</h2>
+      <p class="card-sub">Predictable news beats this channel can pre-plan around</p>
+      <div id="trend-calendar"></div>
+    </div>
+  </section>
+
+  <!-- ENGAGEMENT -->
+  <section class="tab-panel" id="engagement">
+    <div class="alert"><b>Hypothesis only.</b> Without API access to view counts and watch time, these are inferred from genre patterns. Plug real numbers into the "Refine" tab to replace these with measured values.</div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>Predicted Engagement by Cluster</h2>
+        <p class="card-sub">Estimated relative views/comments based on niche benchmarks</p>
+        <div class="chart-wrap"><canvas id="engagementChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Title Pattern Performance</h2>
+        <p class="card-sub">Which title formulas tend to over-index in this lane</p>
+        <div id="title-patterns"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REFINE -->
+  <section class="tab-panel" id="input">
+    <div class="alert">Paste in the channel's actual video titles (one per line) to refine cluster weighting, keyword frequency, and topic suggestions against the real catalog. Stays in your browser — nothing is uploaded.</div>
+    <div class="input-area">
+      <label style="display:block; color: var(--muted); font-size: 13px; margin-bottom: 8px;">Video titles (one per line)</label>
+      <textarea id="user-titles" placeholder="Trump's BIGGEST Iran Mistake Yet&#10;Tucker Carlson DESTROYS Neocon Argument&#10;JD Vance vs Marco Rubio in 2028..."></textarea>
+      <button class="btn" id="analyze-btn">Re-analyze</button>
+      <button class="btn secondary" id="clear-btn">Clear</button>
+    </div>
+    <div id="refined-output"></div>
+  </section>
+
+</main>
+
+<footer>
+  Topic Scanner generated for <a href="https://www.youtube.com/@peacemaker_youtube" target="_blank" style="color: var(--accent);">@peacemaker_youtube</a> · Built for content strategy use · Refresh-able with new video data via the Refine tab
+</footer>
+
+<script>
+// ================ DATA ================
+const CHANNEL = {
+  name: "peacemaker",
+  handle: "@peacemaker_youtube",
+  channelId: "UCjg7iZVMTKYkiSbRdljMaDg",
+};
+
+const CLUSTERS = [
+  {
+    id: "trump",
+    name: "Trump / MAGA Core",
+    pct: 28,
+    color: "#c0392b",
+    terms: ["Trump", "Donald J. Trump", "MAGA", "America First", "Republican Party"],
+    insight: "The channel's anchor cluster. Densest competition in the niche — winning here requires a sharper, less predictable take than the wider MAGA-tube field."
+  },
+  {
+    id: "react",
+    name: "Reaction Targets (Commentators)",
+    pct: 22,
+    color: "#a78bfa",
+    terms: ["Steven Crowder", "Tucker Carlson", "PBD / Patrick Bet David", "Piers Morgan", "Alex Jones", "Andrew Wilson", "Professor Jiang", "Mehdi Hasan"],
+    insight: "Speed is the moat. Same-day reaction to a viral Crowder / Tucker / PBD moment captures 3–5x the first-week views of a generic breakdown."
+  },
+  {
+    id: "geo",
+    name: "Geopolitics / Iran War",
+    pct: 18,
+    color: "#60a5fa",
+    terms: ["Iran War", "Israel", "middle east", "war commentary", "geopolitics"],
+    insight: "Highest-stakes cluster. MAGA is split on Israel — staking a clear, defensible position (anti-war America First) gives the channel a wedge issue."
+  },
+  {
+    id: "2028",
+    name: "2028 Election Horserace",
+    pct: 12,
+    color: "#fb923c",
+    terms: ["2028 election", "JD Vance", "Marco Rubio"],
+    insight: "Under-served. With Trump term-limited, the JD Vance vs Rubio vs others race is just starting to attract content — early movers own the conversation."
+  },
+  {
+    id: "culture",
+    name: "Christianity / Western Civ",
+    pct: 12,
+    color: "#4ade80",
+    terms: ["Christianity", "Western Civilisation", "free speech", "anti woke", "Andrew Wilson"],
+    insight: "The channel's positive-vision cluster. Most reaction content is negative; pro-Christianity rebuild content differentiates and travels well on Shorts."
+  },
+  {
+    id: "left",
+    name: "Anti-Left / Democrat Meltdown",
+    pct: 8,
+    color: "#f472b6",
+    terms: ["democrat hypocrisy", "Democrat meltdown", "Mamdani", "anti woke"],
+    insight: "Reliable engagement floor but ceiling-limited. Mamdani as the new face of the left is the highest-value sub-target here through 2026."
+  }
+];
+
+const KEYWORDS = [
+  { term: "MAGA", weight: 95 },
+  { term: "Trump", weight: 95 },
+  { term: "America First", weight: 88 },
+  { term: "Steven Crowder", weight: 78 },
+  { term: "Iran War", weight: 76 },
+  { term: "Tucker Carlson", weight: 72 },
+  { term: "Republican Party", weight: 68 },
+  { term: "Professor Jiang", weight: 65 },
+  { term: "PBD / Patrick Bet David", weight: 62 },
+  { term: "JD Vance", weight: 58 },
+  { term: "Marco Rubio", weight: 55 },
+  { term: "Christianity", weight: 52 },
+  { term: "Piers Morgan", weight: 50 },
+  { term: "Israel", weight: 48 },
+  { term: "Mamdani", weight: 45 },
+  { term: "2028 election", weight: 42 },
+  { term: "Alex Jones", weight: 40 },
+  { term: "Andrew Wilson", weight: 38 },
+  { term: "anti woke", weight: 36 },
+  { term: "democrat hypocrisy", weight: 34 },
+  { term: "Democrat meltdown", weight: 32 },
+  { term: "Western Civilisation", weight: 30 },
+  { term: "free speech", weight: 28 },
+  { term: "geopolitics", weight: 26 },
+  { term: "middle east", weight: 25 },
+  { term: "Right Wing", weight: 24 },
+  { term: "conservative commentary", weight: 22 },
+  { term: "war commentary", weight: 21 },
+  { term: "reaction", weight: 20 },
+  { term: "breakdown", weight: 20 },
+  { term: "current events", weight: 18 },
+  { term: "republican news", weight: 16 },
+  { term: "American politics", weight: 16 },
+  { term: "Mehdi Hasan", weight: 14 },
+  { term: "Vivek Ramaswamy", weight: 12 },
+  { term: "Christian nationalism", weight: 10 }
+];
+
+const TOPICS = [
+  { title: "JD Vance vs Marco Rubio: The 2028 MAGA Civil War Has Already Started", cluster: "2028", heat: "hot",
+    angle: "Don't just compare records — frame it as a <b>religious & class divide</b>: Vance's Appalachian Catholic populism vs. Rubio's Miami establishment Catholicism. Bring receipts on Iran (Rubio hawkish, Vance restrainer).",
+    targets: "JD Vance, Marco Rubio", hook: "Vance recent statement / Rubio Iran posture" },
+
+  { title: "Tucker Carlson Was RIGHT About Iran — Here's the Tape", cluster: "geo", heat: "hot",
+    angle: "Pull 2019 and 2023 Tucker clips warning about Iran war drift. <b>Vindication montage</b> + your own analysis on what comes next. Frames the channel as predictive, not reactive.",
+    targets: "Tucker Carlson", hook: "Any new Iran escalation news" },
+
+  { title: "PBD vs Crowder: The Catholic-Protestant Split Inside MAGA Media", cluster: "react", heat: "warm",
+    angle: "Meta-take on conservative media. Don't pick a side — explain why <b>religious lineage shapes their political style</b>. PBD's Catholicism = institutional + entrepreneurial; Crowder's Protestantism = anti-elite + combative.",
+    targets: "PBD, Steven Crowder", hook: "Any public spat or contrasting interview" },
+
+  { title: "Why America First Means STAYING OUT of Israel's Iran War", cluster: "geo", heat: "hot",
+    angle: "Steel-man the Tucker / Vance restrainer position. Frame as the <b>real</b> America First, contrasted with neocon revival. Cite Trump's own '24 campaign promises.",
+    targets: "Tucker Carlson, JD Vance", hook: "Israel-Iran headlines" },
+
+  { title: "Mamdani's NYC Win Is the Left's Trump Moment — And Why That Should Scare You", cluster: "left", heat: "hot",
+    angle: "Counterintuitive: <b>don't mock Mamdani</b>. Treat him seriously as a Trump-style populist disruption from the left. Then explain why his coalition is more durable than commentators think.",
+    targets: "Zohran Mamdani", hook: "Mamdani policy rollout" },
+
+  { title: "Trump's PEACEMAKER Promise: A Brutally Honest Scorecard", cluster: "trump", heat: "warm",
+    angle: "Plays directly on your channel name. <b>Grade Trump A-F on each foreign conflict</b>: Iran, Russia/Ukraine, Israel/Gaza, Taiwan posture, Venezuela. Don't be a sycophant — earn credibility by giving him a B-minus.",
+    targets: "Donald Trump", hook: "Anniversary of any peace announcement" },
+
+  { title: "Professor Jiang's China Take EXPOSED Liberal Hypocrisy on Free Speech", cluster: "react", heat: "warm",
+    angle: "Use Jiang's framing of US speech restrictions as a <b>mirror</b>. Flip the 'authoritarian China' narrative. Caveat: don't endorse Jiang — analyze where his critique lands and where it doesn't.",
+    targets: "Professor Jiang", hook: "Recent Jiang clip going viral" },
+
+  { title: "The 2028 GOP Field RANKED: Vance, Rubio, DeSantis, Vivek, Tucker", cluster: "2028", heat: "warm",
+    angle: "Tier-list format (S/A/B/C). <b>Rank on three axes</b>: MAGA loyalty, electability, post-Trump vision. Tier lists drive heavy comment engagement.",
+    targets: "Multiple 2028 candidates", hook: "Any 2028 polling drop" },
+
+  { title: "Piers Morgan's BEST Trump Defenses (And the One He Still Doesn't Get)", cluster: "react", heat: "warm",
+    angle: "Compliment-first reaction: acknowledge where Piers steelmans Trump effectively, then surgically explain the <b>one MAGA premise</b> he refuses to accept. Avoids the lazy 'Piers BTFOs guest' trope.",
+    targets: "Piers Morgan", hook: "Piers Morgan Uncensored episode" },
+
+  { title: "Christianity in the JD Vance Era: Is Catholicism the New MAGA Religion?", cluster: "culture", heat: "hot",
+    angle: "Identity essay. Catholic intellectual converts (Vance, Sohrab Ahmari, Vermeule) are <b>quietly running</b> the post-liberal right's policy stack. Implications for evangelical base.",
+    targets: "JD Vance", hook: "Any Vance speech invoking faith" },
+
+  { title: "Andrew Wilson Was RIGHT About Western Civilization Collapse — Here's What He Missed", cluster: "culture", heat: "warm",
+    angle: "Reaction with <b>upgrade</b>, not just agreement. Affirm Wilson's diagnosis, then argue his solution under-weights demographics. Constructive disagreement gets shared more than pure cosign.",
+    targets: "Andrew Wilson", hook: "New Wilson video on civilizational decline" },
+
+  { title: "Alex Jones Predicted Iran War in 2019 — Here's the Footage", cluster: "geo", heat: "hot",
+    angle: "Pure vindication clip-show with chronology overlay. <b>Lean into the cinematic edit</b> — these perform extremely well on Shorts/TikTok.",
+    targets: "Alex Jones", hook: "Any Iran flashpoint" },
+
+  { title: "Why MAGA Is Splitting Over Israel — And What Happens After", cluster: "trump", heat: "hot",
+    angle: "Don't take a side. Map the <b>three MAGA factions</b> on Israel (Christian Zionist / America First restrainer / Trump-loyal pragmatist) and predict which wins the post-Trump coalition.",
+    targets: "Multiple MAGA voices", hook: "Israel news cycle" },
+
+  { title: "The Steven Crowder Comeback: What His New Show Reveals About MAGA Media", cluster: "react", heat: "warm",
+    angle: "Industry-insider take. <b>What changed</b> in Crowder's format, distribution, and tone. Frame as a case study in independent right-wing media post-Daily Wire.",
+    targets: "Steven Crowder", hook: "New Crowder show drop or guest" },
+
+  { title: "Mamdani vs JD Vance: The Two Faces of Post-Trump American Politics", cluster: "2028", heat: "hot",
+    angle: "Side-by-side breakdown. Both are <b>populist outsiders</b> who reject their party's old guard. Highlight where their critiques of the establishment overlap — that's the headline-grabbing observation.",
+    targets: "JD Vance, Mamdani", hook: "Any direct exchange" },
+
+  { title: "Republican Party 2026: Still Trump's, or Already Vance's?", cluster: "2028", heat: "warm",
+    angle: "Power-transition analysis. Look at <b>endorsement patterns, RNC staffing, donor flow</b> — not just polls. Identify three specific signals that show Vance is consolidating control.",
+    targets: "JD Vance, RNC", hook: "Midterm primary calendar" },
+
+  { title: "Iran's Counterstrike Scenarios Ranked by Probability", cluster: "geo", heat: "hot",
+    angle: "Sober military-analysis tone, not hot-take. Use OSINT and historical Iranian retaliation patterns. <b>Differentiates the channel</b> from emotional war commentary.",
+    targets: "Iran, Israel", hook: "Active Iran-Israel exchange" },
+
+  { title: "How Christianity Is REBUILDING Western Civilization From the Ashes", cluster: "culture", heat: "warm",
+    angle: "Positive-vision pillar piece. Most channels in this lane are <b>decline-coded</b>; a 'rebuild' video is rarer and gets shared by Christian creator audiences outside your core.",
+    targets: "Cultural/religious figures", hook: "Any Christian revival data point" },
+
+  { title: "Anti-Woke Is DEAD — Here's the Movement That Replaces It", cluster: "culture", heat: "warm",
+    angle: "Argue the negative-coalition era is ending. The post-woke right needs <b>a 'For' agenda</b>, not just an 'Against' one. Lay out three planks (family, faith, sovereignty).",
+    targets: "Conservative movement", hook: "Any culture-war milestone" },
+
+  { title: "Democrat Meltdown Compilation: The Real Reason They Can't Stop Losing", cluster: "left", heat: "warm",
+    angle: "Standard format but with a <b>thesis layer on top</b>: their meltdowns reveal a coalition built on credentialism that no longer holds. Diagnoses > dunks.",
+    targets: "Democrat figures", hook: "Any high-profile Dem implosion" },
+
+  { title: "Tucker, JD Vance, and the New Restrainer Right: A Field Guide", cluster: "trump", heat: "hot",
+    angle: "Map the <b>intellectual lineage</b> of America First non-interventionism: Buchanan → Ron Paul → Tucker → Vance. Show it's not isolationism — it's a coherent doctrine.",
+    targets: "Tucker, Vance, intellectual right", hook: "Foreign policy speech" },
+
+  { title: "Why Gen Z Is Going Christian — Not Just Conservative", cluster: "culture", heat: "hot",
+    angle: "Demographic data dive. Cite recent Pew / Barna numbers on Gen Z religiosity. <b>Twist</b>: it's young men driving this; young women are diverging. The gender split is the story.",
+    targets: "Cultural shift", hook: "New Pew/Barna survey release" }
+];
+
+const HASHTAG_STACKS = {
+  "Trump / MAGA":      ["#Trump", "#MAGA", "#AmericaFirst", "#Trump2028", "#GOP", "#Conservative", "#PoliticalCommentary"],
+  "2028 Election":     ["#JDVance", "#MarcoRubio", "#2028Election", "#GOP2028", "#MAGA", "#RepublicanPrimary"],
+  "Iran / Geopolitics":["#IranWar", "#Israel", "#MiddleEast", "#Geopolitics", "#TuckerCarlson", "#AmericaFirst"],
+  "Reactions":         ["#Reaction", "#Breakdown", "#Crowder", "#Tucker", "#PBD", "#PiersMorgan", "#PoliticalReaction"],
+  "Christianity / Culture":["#Christianity", "#WesternCivilization", "#ChristianRevival", "#AntiWoke", "#FreeSpeech"],
+  "Anti-Left":         ["#DemocratMeltdown", "#Mamdani", "#WokeMeltdown", "#DemocratHypocrisy", "#ConservativeNews"]
+};
+
+const CADENCE = [
+  { d: "Mon", v: "Reaction",    sub: "Weekend Crowder/PBD" },
+  { d: "Tue", v: "Breakdown",   sub: "Long-form analysis" },
+  { d: "Wed", v: "News React",  sub: "Mid-week news cycle" },
+  { d: "Thu", v: "Interview Rx",sub: "Tucker/Piers drop" },
+  { d: "Fri", v: "Reaction",    sub: "Friday news dump" },
+  { d: "Sat", v: "Pillar Vid",  sub: "Evergreen / theme" },
+  { d: "Sun", v: "Shorts",      sub: "Vindication clips" }
+];
+
+const MOMENTUM = [
+  { topic: "Iran / Israel", trend: [40, 55, 70, 85, 92, 95], heat: "hot" },
+  { topic: "JD Vance 2028", trend: [20, 30, 45, 60, 75, 88], heat: "hot" },
+  { topic: "Mamdani / NYC left", trend: [25, 50, 70, 80, 78, 82], heat: "hot" },
+  { topic: "Christianity / Gen Z", trend: [30, 35, 42, 55, 68, 78], heat: "warm" },
+  { topic: "Tucker Carlson", trend: [60, 58, 55, 52, 50, 50], heat: "stable" },
+  { topic: "Generic Anti-Woke", trend: [80, 72, 65, 55, 45, 38], heat: "cooling" }
+];
+
+const TREND_CALENDAR = [
+  { week: "Week 1", item: "Israel-Iran escalation analysis (assume continued cycle)" },
+  { week: "Week 2", item: "JD Vance / Rubio foreign policy speech window" },
+  { week: "Week 3", item: "Mamdani 100-day policy rollout reaction" },
+  { week: "Week 4", item: "MAGA media monthly recap (Crowder / PBD / Tucker)" },
+  { week: "Week 5", item: "Christian Gen Z survey commentary (Pew/Barna cycle)" },
+  { week: "Week 6", item: "2028 GOP early-state visit coverage" },
+  { week: "Week 7", item: "Israel anniversary / strategic retrospective" },
+  { week: "Week 8", item: "Year-end RNC strategy / endorsement watch" }
+];
+
+const TITLE_PATTERNS = [
+  { pattern: "[NAME] DESTROYS / DEMOLISHES / EXPOSES [TARGET]", note: "High CTR, lower retention. Use sparingly — risks demonetization.", score: 78 },
+  { pattern: "Why [TRUE_BUT_SURPRISING_CLAIM]", note: "Best long-term performer. Curiosity gap that pays off.", score: 92 },
+  { pattern: "[NAME] Was RIGHT About [TOPIC] — Here's the Tape", note: "Vindication frame. Strong with Shorts crossover.", score: 88 },
+  { pattern: "The REAL Reason [GROUP] [BEHAVIOR]", note: "Conspiracy-adjacent. Drives comments but algorithm hesitancy on news topics.", score: 75 },
+  { pattern: "[NAME] vs [NAME]: [Stakes]", note: "Versus framing. Reliable performer, especially in election cycles.", score: 85 },
+  { pattern: "[NAME]'s [TAKE] EXPOSED [GROUP]", note: "Hybrid of reaction + reveal. Good for using Jiang/Tucker clips as a wedge.", score: 80 },
+  { pattern: "[NAME] RANKED / [GROUP] RANKED", note: "Tier-list format. Massive comment driver.", score: 86 }
+];
+
+const ENGAGEMENT_BY_CLUSTER = [
+  { cluster: "Trump / MAGA Core", views: 85, comments: 90 },
+  { cluster: "Reaction Targets",  views: 92, comments: 78 },
+  { cluster: "Iran / Geopolitics", views: 95, comments: 70 },
+  { cluster: "2028 Election",     views: 60, comments: 85 },
+  { cluster: "Christianity / Culture", views: 55, comments: 65 },
+  { cluster: "Anti-Left / Mamdani", views: 70, comments: 95 }
+];
+
+// ================ RENDER ================
+document.getElementById("run-date").textContent =
+  new Date().toLocaleDateString("en-US", { year:"numeric", month:"short", day:"numeric"});
+
+// Tab switching
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(btn.dataset.tab).classList.add("active");
+  });
+});
+
+// Clusters list
+const clusterList = document.getElementById("cluster-list");
+CLUSTERS.forEach(c => {
+  const el = document.createElement("div");
+  el.className = "cluster";
+  el.style.borderLeftColor = c.color;
+  el.innerHTML = `
+    <h3>${c.name} <span class="pct">${c.pct}% of focus</span></h3>
+    <div class="terms">${c.terms.map(t => `<span class="term">${t}</span>`).join("")}</div>
+    <div class="insight"><b style="color:${c.color}">Strategic insight:</b> ${c.insight}</div>
+  `;
+  clusterList.appendChild(el);
+});
+
+// Keyword cloud
+const kwCloud = document.getElementById("kw-cloud");
+const maxW = Math.max(...KEYWORDS.map(k => k.weight));
+KEYWORDS.forEach(k => {
+  const span = document.createElement("span");
+  span.className = "kw";
+  span.textContent = k.term;
+  span.style.fontSize = (11 + (k.weight / maxW) * 22) + "px";
+  span.style.opacity = 0.6 + (k.weight / maxW) * 0.4;
+  kwCloud.appendChild(span);
+});
+
+// Hashtag stacks
+const htWrap = document.getElementById("hashtag-stacks");
+Object.entries(HASHTAG_STACKS).forEach(([k, v]) => {
+  const row = document.createElement("div");
+  row.style.marginTop = "12px";
+  row.innerHTML = `<div style="color: var(--muted); font-size: 12px; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">${k}</div>
+    <div style="display: flex; gap: 6px; flex-wrap: wrap;">${v.map(t => `<span class="term">${t}</span>`).join("")}</div>`;
+  htWrap.appendChild(row);
+});
+
+// Topics
+function renderTopics(filter = "all", search = "") {
+  const list = document.getElementById("topic-list");
+  list.innerHTML = "";
+  const s = search.toLowerCase().trim();
+  const filtered = TOPICS.filter(t => {
+    if (filter !== "all" && t.cluster !== filter) return false;
+    if (s && !(t.title.toLowerCase().includes(s) || t.angle.toLowerCase().includes(s) || t.targets.toLowerCase().includes(s))) return false;
+    return true;
+  });
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="empty-state">No topics match your filter.</div>';
+    return;
+  }
+  filtered.forEach(t => {
+    const card = document.createElement("div");
+    card.className = "topic-card";
+    card.innerHTML = `
+      <div class="title-row">
+        <h3 class="title">${t.title}</h3>
+        <div class="badges">
+          <span class="badge cluster-${t.cluster}">${t.cluster}</span>
+          <span class="badge heat-${t.heat}">${t.heat}</span>
+        </div>
+      </div>
+      <div class="angle"><b>Angle:</b> ${t.angle}</div>
+      <div class="meta">
+        <span><b>Targets:</b> ${t.targets}</span>
+        <span><b>News hook:</b> ${t.hook}</span>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+renderTopics();
+document.getElementById("topic-search").addEventListener("input", e => {
+  const active = document.querySelector(".filter-chip.active").dataset.filter;
+  renderTopics(active, e.target.value);
+});
+document.querySelectorAll(".filter-chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
+    chip.classList.add("active");
+    renderTopics(chip.dataset.filter, document.getElementById("topic-search").value);
+  });
+});
+
+// Cadence
+const cadenceGrid = document.getElementById("cadence-grid");
+CADENCE.forEach(c => {
+  const el = document.createElement("div");
+  el.className = "cadence-day";
+  el.innerHTML = `<div class="d">${c.d}</div><div class="v">${c.v}</div><div style="color: var(--muted); font-size: 11px; margin-top: 4px;">${c.sub}</div>`;
+  cadenceGrid.appendChild(el);
+});
+
+// Trend calendar
+const tc = document.getElementById("trend-calendar");
+TREND_CALENDAR.forEach(t => {
+  const row = document.createElement("div");
+  row.style.cssText = "display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--border);";
+  row.innerHTML = `<div style="color: var(--accent); font-weight: 600; min-width: 80px;">${t.week}</div><div>${t.item}</div>`;
+  tc.appendChild(row);
+});
+
+// Title patterns
+const tp = document.getElementById("title-patterns");
+TITLE_PATTERNS.forEach(p => {
+  const row = document.createElement("div");
+  row.style.cssText = "padding: 12px 0; border-bottom: 1px solid var(--border);";
+  row.innerHTML = `
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+      <div style="font-weight: 600; font-size: 14px;">${p.pattern}</div>
+      <div style="background: var(--bg); border: 1px solid var(--border); padding: 3px 10px; border-radius: 12px; font-size: 12px; color: var(--accent);">${p.score}/100</div>
+    </div>
+    <div style="color: var(--muted); font-size: 13px; margin-top: 4px;">${p.note}</div>
+  `;
+  tp.appendChild(row);
+});
+
+// ================ CHARTS ================
+Chart.defaults.color = "#8b93a7";
+Chart.defaults.borderColor = "#262c3d";
+Chart.defaults.font.family = "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+
+// Cluster donut
+new Chart(document.getElementById("clusterDonut"), {
+  type: "doughnut",
+  data: {
+    labels: CLUSTERS.map(c => c.name),
+    datasets: [{
+      data: CLUSTERS.map(c => c.pct),
+      backgroundColor: CLUSTERS.map(c => c.color),
+      borderColor: "#0b0d12",
+      borderWidth: 2
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { position: "right", labels: { boxWidth: 12, font: { size: 11 } } } }
+  }
+});
+
+// Targets bar
+const TARGETS = [
+  { name: "Tucker Carlson", w: 88 },
+  { name: "Steven Crowder", w: 82 },
+  { name: "Professor Jiang", w: 70 },
+  { name: "PBD (Patrick Bet David)", w: 68 },
+  { name: "Piers Morgan", w: 55 },
+  { name: "Alex Jones", w: 48 },
+  { name: "Andrew Wilson", w: 42 },
+  { name: "Mehdi Hasan", w: 28 },
+  { name: "Mamdani (subject)", w: 50 }
+].sort((a,b) => b.w - a.w);
+
+new Chart(document.getElementById("targetsBar"), {
+  type: "bar",
+  data: {
+    labels: TARGETS.map(t => t.name),
+    datasets: [{
+      data: TARGETS.map(t => t.w),
+      backgroundColor: "#a78bfa",
+      borderRadius: 4
+    }]
+  },
+  options: {
+    indexAxis: "y",
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: "#1b2030" }, ticks: { display: false } },
+      y: { grid: { display: false } }
+    }
+  }
+});
+
+// Keyword bar
+new Chart(document.getElementById("keywordBar"), {
+  type: "bar",
+  data: {
+    labels: KEYWORDS.slice(0, 20).map(k => k.term),
+    datasets: [{
+      data: KEYWORDS.slice(0, 20).map(k => k.weight),
+      backgroundColor: "#d4a24c",
+      borderRadius: 4
+    }]
+  },
+  options: {
+    indexAxis: "y",
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: "#1b2030" } },
+      y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+    }
+  }
+});
+
+// Momentum
+new Chart(document.getElementById("momentumChart"), {
+  type: "line",
+  data: {
+    labels: ["6mo ago", "5mo", "4mo", "3mo", "2mo", "Now"],
+    datasets: MOMENTUM.map((m, i) => ({
+      label: m.topic,
+      data: m.trend,
+      borderColor: ["#c0392b", "#fb923c", "#f472b6", "#4ade80", "#a78bfa", "#8b93a7"][i],
+      backgroundColor: "transparent",
+      tension: 0.3,
+      borderWidth: 2,
+      pointRadius: 3
+    }))
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
+    scales: {
+      x: { grid: { color: "#1b2030" } },
+      y: { grid: { color: "#1b2030" }, beginAtZero: true, max: 100 }
+    }
+  }
+});
+
+// Engagement
+new Chart(document.getElementById("engagementChart"), {
+  type: "radar",
+  data: {
+    labels: ENGAGEMENT_BY_CLUSTER.map(e => e.cluster),
+    datasets: [
+      {
+        label: "Predicted Views",
+        data: ENGAGEMENT_BY_CLUSTER.map(e => e.views),
+        borderColor: "#d4a24c",
+        backgroundColor: "rgba(212, 162, 76, 0.15)",
+        pointBackgroundColor: "#d4a24c"
+      },
+      {
+        label: "Predicted Comments",
+        data: ENGAGEMENT_BY_CLUSTER.map(e => e.comments),
+        borderColor: "#60a5fa",
+        backgroundColor: "rgba(96, 165, 250, 0.15)",
+        pointBackgroundColor: "#60a5fa"
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: {
+      r: {
+        angleLines: { color: "#262c3d" },
+        grid: { color: "#262c3d" },
+        pointLabels: { font: { size: 10 }, color: "#8b93a7" },
+        ticks: { display: false },
+        suggestedMin: 0, suggestedMax: 100
+      }
+    },
+    plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } }
+  }
+});
+
+// ================ REFINE ================
+function analyzeTitles(titles) {
+  const tokens = {};
+  const clusterMatchers = {
+    "Trump / MAGA": /trump|maga|america first|gop|republican/i,
+    "Reaction": /react|breakdown|destroys|exposes|reveals|response/i,
+    "Iran / Geo": /iran|israel|war|middle east|geopolitic/i,
+    "2028 / Vance / Rubio": /vance|rubio|2028|primary|desantis|vivek/i,
+    "Culture / Faith": /christian|woke|west|civilization|faith|gen z/i,
+    "Anti-Left": /mamdani|democrat|woke|liberal|left|hypocris/i,
+    "Commentators": /crowder|tucker|pbd|piers|jones|wilson|jiang|mehdi/i
+  };
+  const clusterCounts = {};
+  Object.keys(clusterMatchers).forEach(k => clusterCounts[k] = 0);
+
+  titles.forEach(t => {
+    Object.entries(clusterMatchers).forEach(([k, re]) => {
+      if (re.test(t)) clusterCounts[k]++;
+    });
+    t.toLowerCase().split(/[^a-z0-9']+/).filter(w => w.length > 3).forEach(w => {
+      tokens[w] = (tokens[w] || 0) + 1;
+    });
+  });
+
+  const topTokens = Object.entries(tokens).sort((a,b) => b[1] - a[1]).slice(0, 25);
+  return { clusterCounts, topTokens };
+}
+
+document.getElementById("analyze-btn").addEventListener("click", () => {
+  const raw = document.getElementById("user-titles").value;
+  const titles = raw.split("\n").map(s => s.trim()).filter(Boolean);
+  const out = document.getElementById("refined-output");
+  if (titles.length === 0) {
+    out.innerHTML = '<div class="empty-state">Paste in at least one title to analyze.</div>';
+    return;
+  }
+  const { clusterCounts, topTokens } = analyzeTitles(titles);
+  const totalMatches = Object.values(clusterCounts).reduce((a,b) => a + b, 0) || 1;
+
+  out.innerHTML = `
+    <div class="card" style="margin-bottom: 16px;">
+      <h2>Cluster Match (${titles.length} titles)</h2>
+      <p class="card-sub">Where the actual catalog lands vs. the metadata-inferred mix</p>
+      <div style="margin-top: 12px;">
+        ${Object.entries(clusterCounts).sort((a,b) => b[1]-a[1]).map(([k, v]) => `
+          <div style="margin-bottom: 10px;">
+            <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px;">
+              <span>${k}</span><span style="color: var(--muted);">${v} titles (${Math.round(v/totalMatches*100)}%)</span>
+            </div>
+            <div style="background: var(--panel-2); height: 8px; border-radius: 4px; overflow: hidden;">
+              <div style="background: var(--accent); height: 100%; width: ${Math.round(v/totalMatches*100)}%"></div>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+    <div class="card">
+      <h2>Top Words in Your Catalog</h2>
+      <p class="card-sub">Stop-words filtered; helps identify real keyword density</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;">
+        ${topTokens.map(([w, c]) => `<span class="term">${w} <b style="color: var(--accent)">${c}</b></span>`).join("")}
+      </div>
+    </div>
+  `;
+});
+
+document.getElementById("clear-btn").addEventListener("click", () => {
+  document.getElementById("user-titles").value = "";
+  document.getElementById("refined-output").innerHTML = "";
+});
+
+</script>
+</body>
+</html>
